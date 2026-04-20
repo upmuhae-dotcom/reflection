@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>마음 거울: 행복 에너지 성찰 여행</title>
+    <style>
+        :root { --primary: #74b9ff; --secondary: #a29bfe; --accent: #ffeaa7; --text: #2d3436; --bg: #f9f9fb; }
+        body { font-family: 'Malgun Gothic', sans-serif; background-color: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .main-title { font-size: 1.3rem; color: white; font-weight: bold; background: var(--secondary); padding: 12px 40px; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 10px rgba(0,0,0,0.05); z-index: 1; margin-bottom: -2px; }
+        .game-container { background: white; width: 90%; max-width: 650px; padding: 2rem; border-radius: 0 0 30px 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); border: 4px solid var(--secondary); text-align: center; }
+        .situation-box { background: #f8f9fa; padding: 1.5rem; border-radius: 15px; margin-bottom: 1.5rem; text-align: left; border-left: 6px solid var(--primary); font-size: 1.05rem; line-height: 1.7; color: #444; min-height: 80px; }
+        textarea { width: 100%; height: 140px; padding: 1.2rem; border: 2px solid #eee; border-radius: 15px; font-size: 1rem; resize: none; box-sizing: border-box; margin-bottom: 1rem; background: #fffcf0; }
+        textarea:focus { border-color: var(--primary); outline: none; background: #fff; }
+        button { background: var(--secondary); color: white; border: none; padding: 1rem; border-radius: 50px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.3s; width: 100%; }
+        button:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .energy-container { display: flex; justify-content: center; gap: 8px; margin-top: 20px; padding-top: 15px; border-top: 1px dashed #ddd; }
+        .star { font-size: 1.6rem; color: #eee; transition: 0.4s; }
+        .star.filled { color: #f1c40f; transform: scale(1.1); text-shadow: 0 0 5px rgba(241, 196, 15, 0.3); }
+        .feedback-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
+        .feedback-card { background: white; padding: 2.5rem; border-radius: 25px; width: 100%; max-width: 400px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="main-title">✨ 반성과 성찰로 채워지는 행복 에너지</div>
+
+<div class="game-container">
+    <div id="play-area">
+        <div id="progress-text" style="color: #999; font-size: 0.9rem; margin-bottom: 10px;">성찰 여행 1 / 10</div>
+        <div class="situation-box" id="situation-text">준비 중...</div>
+        <textarea id="user-reflection" placeholder="당시 나의 마음을 돌아보고, 앞으로의 다짐을 정성껏 적어보세요."></textarea>
+        <button onclick="handleNext()">성찰 에너지 채우기</button>
+        <div class="energy-container" id="energy-stars">
+            <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+            <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+        </div>
+    </div>
+    <div id="final-screen" style="display:none;">
+        <span style="font-size: 5rem;">🌈</span>
+        <h2 style="color: var(--secondary);">행복 에너지 100% 충전!</h2>
+        <p>10개의 성찰 별을 모두 채웠습니다.<br>여러분의 마음이 별처럼 반짝이고 있어요.</p>
+        <button onclick="location.reload()" style="width: auto; padding: 1rem 3rem;">다시 시작하기</button>
+    </div>
+</div>
+
+<div class="feedback-overlay" id="feedback-overlay">
+    <div class="feedback-card" id="feedback-card"></div>
+</div>
+
+<script>
+    // 기초 데이터 20개 (선생님 예시 포함)
+    let rawSituations = [
+        { s: "부모님이 새 휴대폰을 안 사주신다고 짜증을 내며 방문을 세게 닫았습니다.", t: "가족 사랑" },
+        { s: "급식 시간에 내가 좋아하는 반찬을 너무 많이 담아 뒷사람이 못 먹게 되었습니다.", t: "배려" },
+        { s: "복도에서 뛰다가 저학년 동생과 부딪혔지만 모른 척 도망갔습니다.", t: "책임" },
+        { s: "단톡방에서 친구들이 한 친구를 비난할 때 나도 분위기에 휩쓸려 동조했습니다.", t: "우정" },
+        { s: "모둠 활동에서 어려운 일은 친구에게 미루고 나는 쉬운 것만 했습니다.", t: "협력" },
+        { s: "친구의 물건을 허락 없이 쓰고는 제자리에 돌려놓지 않았습니다.", t: "예절" },
+        { s: "온라인 게임 중 화가 나서 상대방에게 나쁜 말을 채팅으로 남겼습니다.", t: "언어생활" },
+        { s: "부모님께 숙제를 다 했다고 거짓말하고 몰래 게임을 했습니다.", t: "정직" },
+        { s: "길에서 주운 돈을 주인을 찾아주지 않고 군것질을 하는 데 썼습니다.", t: "양심" },
+        { s: "친구가 진심 어린 조언을 해주었지만 화를 내며 절교하자고 했습니다.", t: "포용" },
+        { s: "청소 시간에 선생님이 안 계실 때 대충 하고 놀았습니다.", t: "성실" },
+        { s: "학교 기물을 실수로 망가뜨렸지만 보는 사람이 없어 그냥 지나쳤습니다.", t: "공공의식" },
+        { s: "체육 시간, 운동 신경이 부족한 친구에게 대놓고 핀잔을 주었습니다.", t: "존중" },
+        { s: "학원에서 시험을 볼 때 옆 친구의 답안지를 몰래 훔쳐보았습니다.", t: "정직" },
+        { s: "유튜브 댓글에 근거 없는 비난 글을 재미 삼아 달았습니다.", t: "사이버 예절" },
+        { s: "부모님이 차려주신 음식이 맛없다며 투덜대고 숟가락을 놓았습니다.", t: "감사" },
+        { s: "동네 어르신을 엘리베이터에서 만났지만 인사를 안 했습니다.", t: "예의" },
+        { s: "친구가 비밀이라고 말해준 이야기를 다른 친구에게 재미로 말했습니다.", t: "신의" },
+        { s: "내 잘못을 친구에게 뒤집어씌우고 모른 척했습니다.", t: "양심" },
+        { s: "급식 줄을 서지 않고 앞쪽으로 몰래 끼어들었습니다.", t: "질서" }
+    ];
+
+    // 100개까지 확장
+    const themes = ["배려", "정직", "책임", "존중", "협력", "감사", "성실", "절제", "공감", "용기"];
+    while(rawSituations.length < 100) {
+        let theme = themes[rawSituations.length % themes.length];
+        rawSituations.push({
+            s: `[${theme} 성찰] 평소 나의 생활 속에서 ${theme}의 태도가 부족했던 순간을 떠올려보고, 앞으로 어떻게 행동할지 적어보세요.`,
+            t: theme
+        });
+    }
+
+    const badWords = ["시발", "병신", "죽어", "바보", "꺼져", "미친", "존나", "개새", "범죄"];
+    let selectedSituations = [];
+    let currentStep = 0;
+
+    // --- 중복 방지 로직의 핵심: 피셔-예이츠 셔플 알고리즘 ---
+    function shuffleAndPick() {
+        // 1. 원본 배열 복사
+        let tempArray = [...rawSituations];
+        // 2. 전체를 완전히 섞음
+        for (let i = tempArray.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [tempArray[i], tempArray[j]] = [tempArray[j], tempArray[i]];
+        }
+        // 3. 섞인 배열에서 앞의 10개만 추출 (중복 절대 없음)
+        selectedSituations = tempArray.slice(0, 10);
+    }
+
+    function updateUI() {
+        document.getElementById('progress-text').innerText = `성찰 여행 ${currentStep + 1} / 10`;
+        document.getElementById('situation-text').innerText = selectedSituations[currentStep].s;
+        document.getElementById('user-reflection').value = "";
+    }
+
+    function handleNext() {
+        const input = document.getElementById('user-reflection').value.trim();
+        const card = document.getElementById('feedback-card');
+        const hasBadWord = badWords.some(word => input.includes(word));
+        const isRepeated = /(.)\1{4,}/.test(input);
+
+        if (input.length < 10) { alert("진심을 담아 10자 이상 적어볼까요?"); return; }
+
+        if (hasBadWord || isRepeated) {
+            card.innerHTML = `<span style="font-size:3rem">🧐</span><h2 style="color:#d63031">다시 생각해보세요</h2><p>나쁜 말이나 장난스러운 말 대신,<br>나를 성장시키는 예쁜 다짐을 적어주세요.</p><button onclick="closeFeedback(false)" style="background:#999">다시 쓰기</button>`;
+        } else {
+            card.innerHTML = `<span style="font-size:3rem">🌟</span><h2 style="color:var(--secondary)">성찰 별 획득!</h2><p><b>[${selectedSituations[currentStep].t}]</b>의 가치를 발견했군요.<br>행복 에너지가 한 칸 더 채워졌습니다.</p><button onclick="closeFeedback(true)">다음 단계로</button>`;
+        }
+        document.getElementById('feedback-overlay').style.display = 'flex';
+    }
+
+    function closeFeedback(isSuccess) {
+        document.getElementById('feedback-overlay').style.display = 'none';
+        if (isSuccess) {
+            document.querySelectorAll('.star')[currentStep].classList.add('filled');
+            currentStep++;
+            if (currentStep < 10) updateUI();
+            else { 
+                document.getElementById('play-area').style.display = 'none'; 
+                document.getElementById('final-screen').style.display = 'block'; 
+            }
+        }
+    }
+
+    // 시작 시 딱 한 번만 섞어서 10개를 확정 지음
+    shuffleAndPick();
+    updateUI();
+</script>
+
+</body>
+</html>
