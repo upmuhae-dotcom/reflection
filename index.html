@@ -28,8 +28,12 @@
 <div class="game-container">
     <div id="play-area">
         <div id="progress-text" style="color: #999; font-size: 0.9rem; margin-bottom: 10px;">성찰 여행 1 / 10</div>
-        <div class="situation-box" id="situation-text">준비 중...</div>
-        <textarea id="user-reflection" placeholder="당시 나의 마음을 돌아보고, 앞으로의 다짐을 정성껏 적어보세요."></textarea>
+        <div class="situation-box" id="situation-text">상황을 준비하고 있습니다...</div>
+        
+        <textarea id="user-reflection" 
+                  onpaste="alert('성찰은 직접 한 글자씩 적을 때 더 큰 의미가 있습니다. 마음을 담아 직접 타이핑해 주세요!'); return false;"
+                  placeholder="당시의 내 마음을 돌아보고, 앞으로의 다짐을 정성껏 적어보세요."></textarea>
+        
         <button onclick="handleNext()">성찰 에너지 채우기</button>
         <div class="energy-container" id="energy-stars">
             <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
@@ -49,7 +53,6 @@
 </div>
 
 <script>
-    // 기초 데이터 20개 (선생님 예시 포함)
     let rawSituations = [
         { s: "부모님이 새 휴대폰을 안 사주신다고 짜증을 내며 방문을 세게 닫았습니다.", t: "가족 사랑" },
         { s: "급식 시간에 내가 좋아하는 반찬을 너무 많이 담아 뒷사람이 못 먹게 되었습니다.", t: "배려" },
@@ -73,7 +76,6 @@
         { s: "급식 줄을 서지 않고 앞쪽으로 몰래 끼어들었습니다.", t: "질서" }
     ];
 
-    // 100개까지 확장
     const themes = ["배려", "정직", "책임", "존중", "협력", "감사", "성실", "절제", "공감", "용기"];
     while(rawSituations.length < 100) {
         let theme = themes[rawSituations.length % themes.length];
@@ -85,18 +87,15 @@
 
     const badWords = ["시발", "병신", "죽어", "바보", "꺼져", "미친", "존나", "개새", "범죄"];
     let selectedSituations = [];
+    let previousAnswers = []; // 과거 답변 저장 배열
     let currentStep = 0;
 
-    // --- 중복 방지 로직의 핵심: 피셔-예이츠 셔플 알고리즘 ---
     function shuffleAndPick() {
-        // 1. 원본 배열 복사
         let tempArray = [...rawSituations];
-        // 2. 전체를 완전히 섞음
         for (let i = tempArray.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [tempArray[i], tempArray[j]] = [tempArray[j], tempArray[i]];
         }
-        // 3. 섞인 배열에서 앞의 10개만 추출 (중복 절대 없음)
         selectedSituations = tempArray.slice(0, 10);
     }
 
@@ -104,27 +103,38 @@
         document.getElementById('progress-text').innerText = `성찰 여행 ${currentStep + 1} / 10`;
         document.getElementById('situation-text').innerText = selectedSituations[currentStep].s;
         document.getElementById('user-reflection').value = "";
+        document.getElementById('user-reflection').focus();
     }
 
     function handleNext() {
         const input = document.getElementById('user-reflection').value.trim();
         const card = document.getElementById('feedback-card');
+        
+        // 1. 비속어 체크
         const hasBadWord = badWords.some(word => input.includes(word));
+        // 2. 도배 체크
         const isRepeated = /(.)\1{4,}/.test(input);
+        // 3. 중복 답변 체크 (이전 단계에서 쓴 글과 똑같은지)
+        const isDuplicate = previousAnswers.includes(input);
 
         if (input.length < 10) { alert("진심을 담아 10자 이상 적어볼까요?"); return; }
 
         if (hasBadWord || isRepeated) {
-            card.innerHTML = `<span style="font-size:3rem">🧐</span><h2 style="color:#d63031">다시 생각해보세요</h2><p>나쁜 말이나 장난스러운 말 대신,<br>나를 성장시키는 예쁜 다짐을 적어주세요.</p><button onclick="closeFeedback(false)" style="background:#999">다시 쓰기</button>`;
-        } else {
-            card.innerHTML = `<span style="font-size:3rem">🌟</span><h2 style="color:var(--secondary)">성찰 별 획득!</h2><p><b>[${selectedSituations[currentStep].t}]</b>의 가치를 발견했군요.<br>행복 에너지가 한 칸 더 채워졌습니다.</p><button onclick="closeFeedback(true)">다음 단계로</button>`;
+            card.innerHTML = `<span style="font-size:3rem">🧐</span><h2 style="color:#d63031">다시 생각해보세요</h2><p>바른 언어 속에 바른 마음이 깃듭니다.<br>장난 대신 진심을 담아주세요.</p><button onclick="closeFeedback(false)" style="background:#999">다시 쓰기</button>`;
+        } 
+        else if (isDuplicate) {
+            card.innerHTML = `<span style="font-size:3rem">⚠️</span><h2 style="color:#e67e22">이미 사용한 다짐이에요</h2><p>상황에 맞는 새로운 성찰이 필요합니다.<br>이전과 다른 나의 진심을 적어주세요.</p><button onclick="closeFeedback(false)" style="background:#999">다시 쓰기</button>`;
+        }
+        else {
+            card.innerHTML = `<span style="font-size:3rem">🌟</span><h2 style="color:var(--secondary)">성찰 별 획득!</h2><p><b>[${selectedSituations[currentStep].t}]</b>의 가치를 발견했군요.<br>행복 에너지가 한 칸 더 채워졌습니다.</p><button onclick="closeFeedback(true, '${input}')">다음 단계로</button>`;
         }
         document.getElementById('feedback-overlay').style.display = 'flex';
     }
 
-    function closeFeedback(isSuccess) {
+    function closeFeedback(isSuccess, answerText) {
         document.getElementById('feedback-overlay').style.display = 'none';
         if (isSuccess) {
+            previousAnswers.push(answerText); // 답변 저장
             document.querySelectorAll('.star')[currentStep].classList.add('filled');
             currentStep++;
             if (currentStep < 10) updateUI();
@@ -135,7 +145,6 @@
         }
     }
 
-    // 시작 시 딱 한 번만 섞어서 10개를 확정 지음
     shuffleAndPick();
     updateUI();
 </script>
